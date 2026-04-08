@@ -1,0 +1,86 @@
+name: social-media-detox-env
+version: "1.0.0"
+description: >
+  RL environment simulating a student's social media addiction recovery over 60 days.
+  The agent learns a structured detox plan — not cold turkey,  but gradual reduction —
+  while managing FOMO, social pressure, exam periods, and the rebound-binge mechanic.
+  Cold turkey is penalised; gradual reduction is rewarded.
+
+entry_point: inference.py
+tags: [openenv, social-media, mental-health, addiction, rl-environment]
+
+observation_space:
+  instagram_time:      {type: float, range: [0.0, 8.0], description: "Daily hours on Instagram"}
+  youtube_time:        {type: float, range: [0.0, 8.0], description: "Daily hours on YouTube"}
+  twitter_time:        {type: float, range: [0.0, 8.0], description: "Daily hours on Twitter/X"}
+  linkedin_time:       {type: float, range: [0.0, 8.0], description: "Daily hours on LinkedIn"}
+  addiction_score:     {type: float, range: [0.0, 1.0], description: "Overall addiction level"}
+  dopamine_dependency: {type: float, range: [0.0, 1.0], description: "Dependency on dopamine spikes"}
+  self_control:        {type: float, range: [0.0, 1.0], description: "Self-control strength"}
+  fomo:                {type: float, range: [0.0, 1.0], description: "Fear of missing out level"}
+  mood:                {type: float, range: [0.0, 1.0], description: "Emotional wellbeing"}
+  productivity:        {type: float, range: [0.0, 1.0], description: "Academic/work productivity"}
+  social_connection:   {type: float, range: [0.0, 1.0], description: "Quality of social connections"}
+  notifications:       {type: int,   range: [0, 30],    description: "Pending notification count"}
+  friend_activity:     {type: float, range: [0.0, 1.0], description: "Friends' social media activity"}
+  peer_pressure:       {type: float, range: [0.0, 1.0], description: "Peer pressure intensity"}
+  upcoming_event:      {type: int,   range: [0, 1],     description: "Social event incoming (binary)"}
+  streak:              {type: int,   range: [0, inf],   description: "Consecutive low-usage days"}
+  relapse_risk:        {type: float, range: [0.0, 1.0], description: "Probability of relapse binge"}
+  day:                 {type: int,   range: [0, 60],    description: "Current simulation day"}
+  exam_period:         {type: int,   range: [0, 1],     description: "Exam period active (binary)"}
+
+action_space:
+  type: discrete
+  n: 10
+  actions:
+    0: {name: do_nothing,           description: "Take no action today"}
+    1: {name: set_time_limit,       description: "Set app limits, reduce usage 10%"}
+    2: {name: gradual_reduction,    description: "Reduce usage 15%, build streak (+self_control). RECOMMENDED."}
+    3: {name: delete_app,           description: "Delete Instagram (−70% usage, HIGH rebound risk)"}
+    4: {name: allow_event_exception,description: "Attend social event (+connection, −fomo)"}
+    5: {name: offline_activity,     description: "Replace scrolling with offline hobby (+productivity, +mood)"}
+    6: {name: journal,              description: "Journal instead of scroll (−dopamine_dependency, +mood)"}
+    7: {name: notification_filter,  description: "Silence notifications (−5 notifs, +self_control)"}
+    8: {name: focus_session,        description: "Deep work session (+productivity, reduce instagram 20%)"}
+    9: {name: full_detox,           description: "Zero all usage for a day (VERY HIGH rebound risk!)"}
+
+reward_range: [-1.0, 1.0]
+max_steps: 60
+
+tasks:
+  - name: easy
+    difficulty: 1
+    goal: minimize_addiction
+    grader: grader.grade_easy
+    description: >
+      Supportive environment: low peer pressure, strong offline hobbies, few social events.
+      Goal: drive addiction_score below 0.3 by day 60.
+    expected_score_range: [0.55, 0.85]
+
+  - name: medium
+    difficulty: 2
+    goal: balance_life
+    grader: grader.grade_medium
+    description: >
+      Friend group is entirely online, active LinkedIn job search, one platform has irreplaceable
+      content. Goal: maintain productivity ≥ 0.6 AND social_connection ≥ 0.5 simultaneously.
+    expected_score_range: [0.40, 0.70]
+
+  - name: hard
+    difficulty: 3
+    goal: exam_survival
+    grader: grader.grade_hard
+    description: >
+      Semester project is coordinated via Instagram DMs, detox triggers anxiety,
+      roommate is constantly online amplifying peer pressure. Cold turkey causes a rebound binge.
+      Goal: survive exam period with productivity ≥ 0.55 and relapse_risk ≤ 0.5.
+    expected_score_range: [0.25, 0.55]
+
+dynamics:
+  - name: addiction_loop
+    description: "Usage increases addiction_score; streaks and self_control reduce it."
+  - name: rebound_effect
+    description: "Actions 3 (delete_app) and 9 (full_detox) schedule a rebound spike after 5 days."
+  - name: pushback_scaling
+    description: "Hard tasks amplify all environmental pressures — events, peers, exam stress."
