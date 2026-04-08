@@ -6,6 +6,8 @@ colorTo: green
 sdk: docker
 sdk_version: "latest"
 app_file: app.py
+tags:
+  - openenv
 pinned: false
 ---
 # 📱 Social Media Detox — OpenEnv RL Environment
