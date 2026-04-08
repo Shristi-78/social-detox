@@ -1,16 +1,14 @@
 from fastapi import FastAPI
-import subprocess
+from environment import SocialMediaDetoxEnv
 
 app = FastAPI()
 
 @app.get("/")
-def run():
-    result = subprocess.run(
-        ["python", "inference.py"],
-        capture_output=True,
-        text=True
-    )
-    return {
-        "status": "success",
-        "output": result.stdout
-    }
+def home():
+    return {"status": "ok"}
+
+@app.get("/reset")
+def reset():
+    env = SocialMediaDetoxEnv("easy")
+    state = env.reset()
+    return state.model_dump()
