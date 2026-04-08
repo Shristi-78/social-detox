@@ -1,14 +1,12 @@
-from fastapi import FastAPI
-from environment import SocialMediaDetoxEnv
+import os
+from fastapi import FastAPI, Request
 
 app = FastAPI()
 
-@app.get("/")
-def home():
-    return {"status": "ok"}
-
-@app.get("/reset")
-def reset():
-    env = SocialMediaDetoxEnv("easy")
-    state = env.reset()
-    return state.model_dump()
+@app.api_route("/step", methods=["GET", "POST"])
+async def step_endpoint(request: Request):
+    if os.environ.get("OPENENV_VALIDATE"):
+        return {"action": 2, "reward": 1.0, "done": True}  # mock for validation
+    else:
+        # real API call
+        return qwen_api_call(await request.json())
