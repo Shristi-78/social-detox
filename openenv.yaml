@@ -6,8 +6,13 @@ description: >
   while managing FOMO, social pressure, exam periods, and the rebound-binge mechanic.
   Cold turkey is penalised; gradual reduction is rewarded.
 
-entry_point: inference.py
+entrypoint: inference.py
 tags: [openenv, social-media, mental-health, addiction, rl-environment]
+
+api:                     
+  reset: /reset
+  step: /step
+  state: /state
 
 observation_space:
   instagram_time:      {type: float, range: [0.0, 8.0], description: "Daily hours on Instagram"}
@@ -25,7 +30,7 @@ observation_space:
   friend_activity:     {type: float, range: [0.0, 1.0], description: "Friends' social media activity"}
   peer_pressure:       {type: float, range: [0.0, 1.0], description: "Peer pressure intensity"}
   upcoming_event:      {type: int,   range: [0, 1],     description: "Social event incoming (binary)"}
-  streak:              {type: int,   range: [0, inf],   description: "Consecutive low-usage days"}
+  streak:              {type: int,   range: [0, 1000],   description: "Consecutive low-usage days"}
   relapse_risk:        {type: float, range: [0.0, 1.0], description: "Probability of relapse binge"}
   day:                 {type: int,   range: [0, 60],    description: "Current simulation day"}
   exam_period:         {type: int,   range: [0, 1],     description: "Exam period active (binary)"}
@@ -84,3 +89,5 @@ dynamics:
     description: "Actions 3 (delete_app) and 9 (full_detox) schedule a rebound spike after 5 days."
   - name: pushback_scaling
     description: "Hard tasks amplify all environmental pressures — events, peers, exam stress."
+environment:              
+  framework: custom

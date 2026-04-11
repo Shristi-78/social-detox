@@ -1,23 +1,74 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
+from pydantic import BaseModel
+from environment import SocialMediaDetoxEnv
 
 app = FastAPI()
-import os
 
-@app.post("/step")
-async def step_endpoint(request: Request):
-    if os.environ.get("OPENENV_VALIDATE"):
-        # Mock response so automated validation passes
-        return {"action": 2, "reward": 1.0, "done": True}
-    else:
-        # Call real API here
-        return qwen_api_call(await request.json())
+# Global environment instance
+env = None
+
+
+# ── Request model for step() ────────────────────────────────────────────────
+class ActionInput(BaseModel):
+    action: int
+
+
+# ── Health check (required for HF ping) ─────────────────────────────────────
 @app.get("/")
-async def root(request: Request):
-    # You can ignore logs query during validation
-    logs = request.query_params.get("logs")
-    return {"message": "Space is running", "logs": logs}
+def home():
+    return {"status": "ok"}
+
+
+# ── Reset environment ───────────────────────────────────────────────────────
+@app.post("/reset")
+def reset(task: str = "easy"):
+    global env
+    env = SocialMediaDetoxEnv(task)
+    state = env.reset()
+
+    return {
+        "observation": state.model_dump()
+    }
+
+# ── Step function ───────────────────────────────────────────────────────────
 @app.post("/step")
-async def step_endpoint(request: Request):
-    data = await request.json()
-    # Return dummy response during validation
-    return {"action": 2, "reward": 1.0, "done": True}
+def step(input: ActionInput):
+    global env
+
+    if env is None:
+        return {"error": "Call /reset first"}
+
+    state, reward, done, info = env.step(input.action)
+
+    return {
+        "observation": state.model_dump(),   
+        "reward": float(reward),
+        "done": bool(done),
+        "info": info if info else {},
+    }
+
+# ── Get current state ───────────────────────────────────────────────────────
+@app.get("/state")
+def get_state():
+    global env
+
+    if env is None:
+        return {"error": "Call /reset first"}
+
+    return {
+        "observation": env.state().model_dump()
+    }
+
+# ── Optional cleanup ────────────────────────────────────────────────────────
+@app.post("/close")
+def close():
+    """
+    Closes environment (optional, good practice)
+    """
+    global env
+
+    if env is not None:
+        env.close()
+        env = None
+
+    return {"status": "closed"}
