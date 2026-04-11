@@ -1,0 +1,25 @@
+[project]
+name = "social-detox"
+version = "1.0.0"
+description = "Social Media Detox OpenEnv RL Environment"
+requires-python = ">=3.10"
+
+authors = [
+    { name = "Shristi" },
+    { name = "Anjali" },
+    { name = "Bhoomi" }
+]
+
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "openenv-core>=0.2.0"
+]
+
+[project.scripts]
+server = "server.app:app"
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
